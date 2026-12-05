@@ -17,16 +17,16 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 # ---------- Settings you can edit ----------
 PROJECT_NAME = "TerraTrack"
-PREPARED_BY = "Yantra Vidya"   # <- change this before submitting
+PREPARED_BY = "Yantra Vidya"
 IST = timezone(timedelta(hours=5, minutes=30))
 METRIC_SRID = 32643          # UTM zone 43N: PostGIS measures distances in metres (suits south India)
 MAX_BATCH = 50               # most events accepted in one /reports/batch call
 EARLIEST_VALID_TIME = datetime(2024, 1, 1)   # device clocks before this are treated as wrong
 
-# GPS-quality rules (override on Render with environment variables if you want to tune them)
-MIN_SATELLITES = int(os.getenv("MIN_SATELLITES", "4"))
+# GPS-quality rules: set to 0 for desk/stationary testing; raise via Render env vars for road tests
+MIN_SATELLITES = int(os.getenv("MIN_SATELLITES", "0"))
 MAX_HDOP = float(os.getenv("MAX_HDOP", "5.0"))
-MIN_SPEED_KMPH = float(os.getenv("MIN_SPEED_KMPH", "5"))
+MIN_SPEED_KMPH = float(os.getenv("MIN_SPEED_KMPH", "0"))
 
 
 def utcnow():
@@ -286,7 +286,7 @@ def analyse(days, radius_m, min_devices, min_days):
 # ---------- API ----------
 app = FastAPI(title="TerraTrack API")
 
-API_KEY = os.getenv("API_KEY")  # not set on your laptop, so no check locally
+API_KEY = os.getenv("API_KEY")
 
 
 def check_api_key(x_api_key: Optional[str] = Header(None)):
@@ -313,7 +313,7 @@ def create_report(report: ReportIn, response: Response):
     finally:
         db.close()
     if outcome == "duplicate":
-        response.status_code = 200      # already stored: the device can treat it as delivered
+        response.status_code = 200
         return {"status": "duplicate"}
     return {"status": "saved", "id": new_id}
 
